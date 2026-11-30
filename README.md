@@ -1,100 +1,55 @@
-# Contactes — projecte base (Pràctica 1C)
+# Pràctica 1C — Contactes (DAM2B)
 
-Projecte Android **mínim** per a la Pràctica 1C del mòdul 0489
-(Programació Multimèdia i Dispositius Mòbils).
+Aplicació nativa per a Android desenvolupada en Kotlin que mostra una agenda de contactes obtinguts d'una API REST pública (amb suport per a funcionament sense connexió) i permet interactuar amb cada contacte mitjançant intents implícits del sistema.
 
-El projecte **arrenca i compila**, però la llista encara no fa res: és el punt de partida
-sobre el qual has de construir la llista de contactes. Inclou l'adaptació bàsica a
-l'edge-to-edge perquè les barres del sistema no tapin el contingut.
+## Funcionalitats principals
 
-## Què hi ha
+* **Càrrega de dades en segon pla:** Descàrrega dels contactes des de `jsonplaceholder.typicode.com/users` mitjançant `HttpURLConnection`, un fil `Thread` secundari i retorn al fil principal amb `Handler`.
+* **Mode fora de línia (Fallback):** Si no hi ha connexió a internet, l'aplicació carrega automàticament les dades locals de `assets/contactes.json` i mostra un avís visual a l'usuari.
+* **Llista i cerca en temps real:** Visualització amb `RecyclerView`, inicials en monograma, gestió de contactes favorits i filtratge instantani per nom, ciutat o correu electrònic.
+* **Pantalla de detall i 6 intents implícits:**
+  1. **Trucar** (`Intent.ACTION_DIAL`)
+  2. **Escriure correu** (`Intent.ACTION_SENDTO`)
+  3. **Veure ubicació al mapa** (`Intent.ACTION_VIEW` amb esquema `geo:`)
+  4. **Obrir pàgina web** (`Intent.ACTION_VIEW` amb esquema `https://`)
+  5. **Programar alarma** (`AlarmClock.ACTION_SET_ALARM` amb el permís `SET_ALARM`)
+  6. **Seleccionar foto de la galeria** (`Intent.ACTION_OPEN_DOCUMENT` amb persistència de permisos)
+* **Notificacions i permisos:** Creació d'un canal de notificacions i sol·licitud del permís `POST_NOTIFICATIONS` en temps d'execució (Android 13+).
+* **Adaptabilitat:** Suport per a idiomes (català, castellà i anglès), tema clar/fosc i gestió de marges de sistema (*edge-to-edge*).
 
+## Requisits i execució
+
+* **IDE:** Android Studio (versió recent amb suport per a Kotlin).
+* **SDK mínim:** API 24 (Android 7.0) — **SDK objectiu:** API 35 (Android 15).
+* **Instruccions:**
+  1. Clona el repositori i obre el projecte a Android Studio.
+  2. Espera que finalitzi la sincronització de Gradle.
+  3. Executa l'aplicació (`Run ▶`) en un emulador o dispositiu físic (es recomana un emulador amb Google Play Services per provar el mapa i el correu).
+
+## Estructura del projecte
+
+```text
+app/src/main/
+├── AndroidManifest.xml               # Permisos (INTERNET, POST_NOTIFICATIONS, SET_ALARM) i activitats
+├── assets/
+│   └── contactes.json                  # Dades de còpia de seguretat sense connexió
+├── java/cat/institut/dam/contactes/
+│   ├── Contacte.kt                     # Model de dades i parseig JSON
+│   ├── ContactesRepository.kt          # Singleton amb l'estat en memòria (llista, favorits, fotos)
+│   ├── ContactesService.kt             # Descàrrega HTTP, lectura d'assets i descàrrega d'imatges
+│   ├── ContacteAdapter.kt              # Adaptador del RecyclerView
+│   ├── MainActivity.kt                 # Pantalla principal, cerca i gestió de permisos
+│   ├── ContacteDetallActivity.kt       # Pantalla de detall i llançament d'intents implícits
+│   ├── Notificacions.kt                # Gestió del canal i enviament de notificacions
+│   └── Finestres.kt                    # Ajust d'insets de sistema (edge-to-edge)
+└── res/
+    └── layout/
+        ├── activity_main.xml           # Disseny de la pantalla principal
+        ├── item_contacte.xml           # Disseny de cada fila de la llista
+        └── activity_detall.xml         # Disseny de la pantalla de detall
 ```
-projecte-base/
-├── app/
-│   ├── build.gradle.kts                 Configuració del mòdul app
-│   ├── proguard-rules.pro
-│   └── src/main/
-│       ├── AndroidManifest.xml          Permisos i MainActivity (TODO 7)
-│       ├── assets/contactes.json        Còpia local dels contactes
-│       ├── java/cat/institut/dam/contactes/
-│       │   ├── MainActivity.kt          Pantalla de la llista (amb els TODO)
-│       │   └── Finestres.kt             Insets i edge-to-edge (ja fet)
-│       └── res/
-│           ├── drawable/                Icones i fons (ja fets)
-│           ├── layout/activity_main.xml Llista de contactes (ja feta)
-│           ├── values/
-│           │   ├── strings.xml           Textos en català (model)
-│           │   ├── colors.xml            Paleta de colors (tema clar)
-│           │   └── themes.xml            Tema i estils de l'app
-│           ├── values-es/
-│           │   └── strings.xml           Traducció al castellà
-│           ├── values-en/
-│           │   └── strings.xml           Traducció a l'anglès
-│           └── values-night/
-│               ├── colors.xml            Paleta de colors del tema nocturn
-│               └── themes.xml            Tema de l'app en mode fosc
-├── build.gradle.kts
-├── settings.gradle.kts
-├── gradle.properties
-├── gradle/
-│   ├── libs.versions.toml               Versions (Kotlin, AGP, llibreries)
-│   └── wrapper/                         Gradle Wrapper
-└── gradlew / gradlew.bat
-```
 
-## Què has d'afegir tu
+## Autor
 
-| Fitxer | Què hi has de posar |
-|---|---|
-| `java/.../Contacte.kt` | Model de dades i lectura del JSON |
-| `java/.../ContactesRepository.kt` | Dades compartides, favorits i cerca |
-| `java/.../ContactesService.kt` | Petició HTTP, còpia local i baixada d'imatges |
-| `java/.../ContacteAdapter.kt` | Adapter del `RecyclerView` |
-| `java/.../ContacteDetallActivity.kt` | Fitxa del contacte i Intents implícits |
-| `java/.../Notificacions.kt` | Canal i notificació de "contactes carregats" |
-| `res/layout/item_contacte.xml` | Fila de la llista |
-| `res/layout/activity_detall.xml` | Pantalla de detall |
-| `java/.../MainActivity.kt` | Els TODO: carregar, filtrar i obrir el detall |
-
-## Els TODO de `MainActivity.kt`
-
-| TODO | Què has de fer |
-|---|---|
-| 1 | Crear l'adapter i assignar-lo al `RecyclerView` |
-| 2 | Filtrar la llista quan l'usuari escriu al cercador |
-| 3 | Recarregar els contactes amb el botó |
-| 4 | Demanar el permís de notificacions **després** de carregar les dades |
-| 5 | Carregar els contactes (xarxa i, si no hi ha, còpia local) |
-| 6 | Avisar l'usuari quan denega el permís de notificacions |
-
-El `TODO 7` és al `AndroidManifest.xml`: declarar `ContacteDetallActivity` amb
-`android:exported="false"`.
-
-## Com obrir-lo
-
-1. Obre **Android Studio** → `File` → `Open` → selecciona aquesta carpeta
-   (`projecte-base/`), la que conté `settings.gradle.kts`.
-2. Espera que acabi el **Gradle Sync**.
-3. Tria un emulador (o un mòbil connectat) al desplegable de dispositius.
-4. Prem el botó verd **Run** (▶).
-
-## Versions
-
-| Component | Versió |
-|---|---|
-| Kotlin | 1.9.24 |
-| AGP | 8.6.1 |
-| Gradle | 8.7 |
-| compileSdk / targetSdk | 35 |
-| minSdk | 24 |
-| Package | `cat.institut.dam.contactes` |
-| Dependència nova | `androidx.recyclerview:recyclerview:1.3.2` |
-
-## Notes
-
-- `assets/contactes.json` té 10 contactes, 3 dels quals són a Barcelona. L'API remota també
-  torna 10 usuaris, però cap és de Barcelona.
-- L'app ja adapta els insets de les barres del sistema amb `Finestres.kt`. No cal tocar-ho per
-  resoldre els `TODO`, però has de comprovar que la interfície no queda tapada en API 35.
-# DAM2B-1C-Gallego-Portero
+* **Nom i cognoms:** [Marina Gallego Portero]
+* **Cicle:** 2n DAM — Grup B (Curs 2025-2026)
